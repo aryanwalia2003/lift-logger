@@ -8,6 +8,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { LiftDB } from "@/lib/local-db";
+import type { Row } from "@/lib/analytics";
 
 const dir = mkdtempSync(join(tmpdir(), "lift-check-"));
 process.env.DATABASE_URL = `file:${join(dir, "server.db")}`; // libsql :memory: me batch alag connection leta hai
@@ -182,7 +183,7 @@ async function legacyMigration() {
   const mine = rows.filter((x) => x.exerciseId === inc);
   assert.deepEqual(analytics.exerciseSessions(mine).map((s) => s.pr), [false, false, true, false]); // wk2 (62.5×8) PR, baad wala "today" (50×10) kam hai
   // fatigue credit: raw e1RM se kam hone par bhi, baad ke position pe PR ban sakta hai (k=0.05)
-  const F = (pos: number, date: string, weight: number): analytics.Row => ({
+  const F = (pos: number, date: string, weight: number): Row => ({
     workoutId: date, date, label: "PUSH", exerciseId: 1, exercise: "x", partId: 1, part: "chest", topId: 1, top: "chest",
     setNo: 1, weight, reps: 5, isDrop: false, supersetId: null, note: null, isAmrap: false, position: pos,
   });
