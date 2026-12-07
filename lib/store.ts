@@ -1,5 +1,5 @@
 import { EXERCISE_ROWS, LABELS, LABEL_KEYS, PART_ROWS, exerciseById, partById, topPartOf, type Label } from "./catalog";
-import type { Row } from "./analytics";
+import { lastPR, type Row } from "./analytics";
 import type { LiftDB, LSet, LWorkout } from "./local-db";
 
 export const localDate = (d = new Date()) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD
@@ -138,17 +138,34 @@ export function makeStore(db: LiftDB, onChange: () => void = () => {}) {
     async loadRows(): Promise<Row[]> {
       const [ws, ss] = await Promise.all([db.workouts.filter(alive).toArray(), db.sets.filter(alive).toArray()]);
       const wm = new Map(ws.map((w) => [w.id, w]));
-      return ss
+      const sorted = ss
         .filter((s) => wm.has(s.workoutId))
-        .sort((a, b) => cmp(wm.get(a.workoutId)!.date, wm.get(b.workoutId)!.date) || cmp(a.workoutId, b.workoutId) || cmp(a.id, b.id))
-        .map((s) => {
-          const w = wm.get(s.workoutId)!, e = exerciseById(s.exerciseId)!, leaf = partById(e.bodyPartId)!, top = topPartOf(leaf.id);
-          return {
-            workoutId: w.id, date: w.date, label: w.label, exerciseId: e.id, exercise: e.name,
-            partId: leaf.id, part: leaf.name, topId: top.id, top: top.name,
-            setNo: s.setNo, weight: s.weightKg, reps: s.reps, isDrop: !!s.parentSetId, supersetId: s.supersetId, note: s.note, isAmrap: s.isAmrap,
-          };
-        });
+        .sort((a, b) => cmp(wm.get(a.workoutId)!.date, wm.get(b.workoutId)!.date) || cmp(a.workoutId, b.workoutId) || cmp(a.id, b.id));
+      // Position: exercise us workout mein kitne number pe shuru hua (chronological, 1-indexed) — fatigue PR ke liye
+      const posOf = new Map<string, number>(); // `${workoutId}:${exerciseId}` -> position
+      const nextPos = new Map<string, number>(); // workoutId -> agla number
+      for (const s of sorted) {
+        if (s.parentSetId) continue; // drop apna position nahi banata, parent wala hi use hota hai
+        const key = `${s.workoutId}:${s.exerciseId}`;
+        if (posOf.has(key)) continue;
+        const n = (nextPos.get(s.workoutId) ?? 0) + 1;
+        nextPos.set(s.workoutId, n);
+        posOf.set(key, n);
+      }
+      return sorted.map((s) => {
+        const w = wm.get(s.workoutId)!, e = exerciseById(s.exerciseId)!, leaf = partById(e.bodyPartId)!, top = topPartOf(leaf.id);
+        return {
+          workoutId: w.id, date: w.date, label: w.label, exerciseId: e.id, exercise: e.name,
+          partId: leaf.id, part: leaf.name, topId: top.id, top: top.name,
+          setNo: s.setNo, weight: s.weightKg, reps: s.reps, isDrop: !!s.parentSetId, supersetId: s.supersetId, note: s.note, isAmrap: s.isAmrap,
+          position: posOf.get(`${s.workoutId}:${s.exerciseId}`)!,
+        };
+      });
+    },
+
+    // Logging screen ke liye: is exercise ka current record, date + us din ka position ke saath
+    async lastPR(exerciseId: number) {
+      return lastPR(await this.loadRows(), exerciseId);
     },
   };
 }

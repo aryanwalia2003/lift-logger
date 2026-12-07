@@ -47,7 +47,8 @@ export function WorkoutClient() {
   const prevQ = useLiveQuery(async () => ({ x: sel.ex ? await store.lastSet(sel.ex) : undefined }), [sel.ex]);
   const prevBQ = useLiveQuery(async () => ({ x: sel.ss ? await store.lastSet(sel.ss) : undefined }), [sel.ss]);
   const dropQ = useLiveQuery(async () => ({ x: sel.mode === "drop" && sel.ex ? await store.latestInWorkout(id, sel.ex) : undefined }), [id, sel.ex, sel.mode]);
-  const prev = prevQ?.x, prevB = prevBQ?.x, dropFrom = dropQ?.x;
+  const prQ = useLiveQuery(async () => ({ x: sel.ex ? await store.lastPR(sel.ex) : undefined }), [sel.ex]);
+  const prev = prevQ?.x, prevB = prevBQ?.x, dropFrom = dropQ?.x, pr = prQ?.x;
   const prefillReady = !!prevQ && !!prevBQ && !!dropQ;
 
   if (!found) return <main className="mx-auto w-full max-w-md p-4 text-sm opacity-60">Loading…</main>;
@@ -216,6 +217,7 @@ export function WorkoutClient() {
               <form key={`${dropMode ? "d" : "n"}${exercise.id}-${lastKey}`}
                 action={(fd) => run(() => store.addSet(w.id, exercise.id, num(fd, "weight"), repsOf(fd, "reps"), { drop: dropMode, isAmrap: fd.get("amrap") === "on" }))}>
                 <div className="mb-2 text-sm capitalize">{exercise.name} {dropMode ? <span className="opacity-60">· drop (≈80% of last)</span> : prev && <span className="opacity-60">· last: {prev.weightKg} × {prev.reps ?? "AMRAP"}</span>}</div>
+                {pr && <div className="-mt-1 mb-2 text-xs opacity-60">PR: {pr.weight} × {pr.reps ?? "AMRAP"} · {pr.date} · #{pr.position} exercise that day</div>}
                 <div className="flex gap-2">
                   <input name="weight" type="number" inputMode="decimal" step="0.5" min="0" required defaultValue={fillW} placeholder="kg" className={input} />
                   <button className="shrink-0 rounded-lg bg-foreground px-5 font-semibold text-background">{dropMode ? "Drop" : "Log"}</button>

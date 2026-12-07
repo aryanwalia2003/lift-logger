@@ -10,10 +10,14 @@ export type Row = {
   partId: number; part: string; topId: number; top: string;
   setNo: number; weight: number; reps: number | null;
   isDrop: boolean; supersetId: string | null; note: string | null; isAmrap: boolean;
+  position: number; // workout mein yeh exercise kitne number pe shuru hua (1 = sabse fresh)
 };
 
 export const vol = (r: Row) => r.weight * (r.reps ?? 0); // AMRAP: reps pata nahi, volume me 0
 export const e1rm = (r: Row) => (r.reps == null ? 0 : r.weight * (1 + r.reps / 30)); // Epley
+// Fatigue credit: baad wala exercise already thaka hua body se hota hai, PR-check ke liye thoda extra credit
+export const FATIGUE_K = 0.05;
+const adjustedE1rm = (r: Row) => e1rm(r) * (1 + FATIGUE_K * (r.position - 1));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 // Drop set alag "set" nahi — parent set ka hissa. Volume me count, sets/e1RM/rep-range me nahi
 const work = (rs: Row[]) => rs.filter((r) => !r.isDrop);
@@ -117,7 +121,7 @@ export function byPart(rows: Row[]) {
 
 // ---- exercise ----
 export function exerciseSessions(rows: Row[]) {
-  let best = 0;
+  let bestAdjusted = 0;
   return [...groupBy(rows, (r) => r.workoutId)]
     .map(([id, rs]) => {
       const ws = work(rs).length ? work(rs) : rs; // e1RM/top weight sirf main sets se
@@ -126,10 +130,18 @@ export function exerciseSessions(rows: Row[]) {
     })
     .sort((a, b) => a.date.localeCompare(b.date) || cmp(a.id, b.id))
     .map((s, i) => {
-      const pr = i > 0 && s.e1rm > best + 1e-9; // pehla session PR nahi
-      best = Math.max(best, s.e1rm);
+      const adjusted = adjustedE1rm(s.best); // fatigue-adjusted — sirf PR-threshold ke liye, display raw hi rehta hai
+      const pr = i > 0 && adjusted > bestAdjusted + 1e-9; // pehla session PR nahi
+      bestAdjusted = Math.max(bestAdjusted, adjusted);
       return { ...s, pr };
     });
+}
+
+// Is exercise ka current record set — date aur workout-position ke saath (logging screen ke liye)
+export function lastPR(rows: Row[], exerciseId: number) {
+  const ss = exerciseSessions(rows.filter((r) => r.exerciseId === exerciseId));
+  const s = [...ss].reverse().find((x) => x.pr) ?? ss.at(-1);
+  return s && { date: s.date, weight: s.best.weight, reps: s.best.reps, isAmrap: s.best.isAmrap, position: s.best.position };
 }
 
 export function byExercise(rows: Row[]) {

@@ -44,7 +44,7 @@ async function legacyMigration() {
   await seed(db);
   await seed(db); // dobara — duplicate nahi hona chahiye
   const { EXERCISE_ROWS, PART_ROWS } = await import("@/lib/catalog");
-  assert.equal(EXERCISE_ROWS.length, 47);
+  assert.equal(EXERCISE_ROWS.length, 48);
   assert.deepEqual((await client.execute("select id, name from exercises order by id")).rows.map((r) => [Number(r.id), r.name]), EXERCISE_ROWS.map((e) => [e.id, e.name]));
   assert.deepEqual((await client.execute("select id, name, parent_id from body_parts order by id")).rows.map((r) => [Number(r.id), r.name, r.parent_id === null ? null : Number(r.parent_id)]), PART_ROWS.map((p) => [p.id, p.name, p.parentId]));
   const ex = (name: string) => EXERCISE_ROWS.find((e) => e.name === name)!.id;
@@ -176,8 +176,17 @@ async function legacyMigration() {
 
   // analytics local rows se
   const rows = await sa.loadRows();
+  // position: wk mein inc pehle (1) logged hua, squats baad me (2)
+  assert.equal(rows.find((r) => r.workoutId === wk.id && r.exerciseId === inc)!.position, 1);
+  assert.equal(rows.find((r) => r.workoutId === wk.id && r.exerciseId === squats)!.position, 2);
   const mine = rows.filter((x) => x.exerciseId === inc);
-  assert.deepEqual(analytics.exerciseSessions(mine).map((s) => s.pr), [false, false, false, true]);
+  assert.deepEqual(analytics.exerciseSessions(mine).map((s) => s.pr), [false, false, true, false]); // wk2 (62.5×8) PR, baad wala "today" (50×10) kam hai
+  // fatigue credit: raw e1RM se kam hone par bhi, baad ke position pe PR ban sakta hai (k=0.05)
+  const F = (pos: number, date: string, weight: number): analytics.Row => ({
+    workoutId: date, date, label: "PUSH", exerciseId: 1, exercise: "x", partId: 1, part: "chest", topId: 1, top: "chest",
+    setNo: 1, weight, reps: 5, isDrop: false, supersetId: null, note: null, isAmrap: false, position: pos,
+  });
+  assert.deepEqual(analytics.exerciseSessions([F(1, "2026-01-01", 100), F(2, "2026-01-08", 97)]).map((s) => s.pr), [false, true]);
   assert.equal(analytics.exerciseSessions(mine)[0].volume, 930); // 60×8 + drop 45×10 volume me
   assert.equal(analytics.prs(rows).length, 2); // incline + squats (2020 se zyada)
   assert.equal(analytics.byLabel(rows).find((l) => l.label === "CHEST_DAY")!.count, 1);

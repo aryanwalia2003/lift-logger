@@ -48,6 +48,7 @@ const EXTRA_EXERCISES: { name: string; part: string }[] = [
   { name: "lat pullover", part: "back" },
   { name: "rope pushdowns", part: "tricep" },
   { name: "single-arm lat pullover", part: "back" },
+  { name: "pullups", part: "back" },
 ];
 
 // ---- Catalog rows: ids deterministic (client aur server dono same), DB ke autoincrement order jaisa ----
