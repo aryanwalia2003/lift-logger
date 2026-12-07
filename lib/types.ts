@@ -5,6 +5,7 @@ export type WorkoutRow = { id: string; date: string; label: Label; notes: string
 export type SetRow = {
   id: string; workoutId: string; exerciseId: number; setNo: number; weightKg: number; reps: number | null;
   parentSetId: string | null; supersetId: string | null; note: string | null; isAmrap: boolean;
+  rpe: number | null; // khali = max-effort (10) maana jaata hai
   updatedAt: number; deletedAt: number | null;
 };
 export type SyncRequest = { since: number; workouts: WorkoutRow[]; sets: SetRow[] };

@@ -23,6 +23,12 @@ const cleanNote = (s?: string | null) => {
   if (t.length > 500) throw new Error("Note is too long (max 500 characters)");
   return t || null;
 };
+// RPE: khali = max-effort (10) maana jaata hai, sirf fill karne par hi relevant
+const cleanRpe = (v?: number | null) => {
+  if (v === undefined || v === null || Number.isNaN(v)) return null;
+  if (v < 1 || v > 10) throw new Error("RPE must be between 1 and 10");
+  return v;
+};
 const alive = <T extends { deletedAt: number | null }>(r: T) => !r.deletedAt;
 const byId = (a: { id: string }, b: { id: string }) => cmp(a.id, b.id);
 
@@ -44,7 +50,7 @@ export function makeStore(db: LiftDB, onChange: () => void = () => {}) {
     if (o.drop && !parent) throw new Error("Log a main set before adding a drop");
     return {
       id: newId(), workoutId, exerciseId, setNo: parent?.setNo ?? Math.max(0, ...mains.map((m) => m.setNo)) + 1,
-      weightKg, reps: isAmrap ? null : reps, parentSetId: parent?.id ?? null, supersetId: o.supersetId ?? null, note: null, isAmrap,
+      weightKg, reps: isAmrap ? null : reps, parentSetId: parent?.id ?? null, supersetId: o.supersetId ?? null, note: null, isAmrap, rpe: null,
       updatedAt: Date.now(), deletedAt: null, dirty: 1,
     };
   }
@@ -79,12 +85,12 @@ export function makeStore(db: LiftDB, onChange: () => void = () => {}) {
       return rows;
     },
 
-    async updateSet(id: string, weightKg: number, reps: number | null, note?: string, isAmrap?: boolean) {
+    async updateSet(id: string, weightKg: number, reps: number | null, note?: string, isAmrap?: boolean, rpe?: number | null) {
       const amrap = !!isAmrap;
       check(weightKg, reps, amrap);
       const s = await db.sets.get(id);
       if (!s || s.deletedAt) throw new Error("Set not found");
-      const next: LSet = { ...s, weightKg, reps: amrap ? null : reps, note: cleanNote(note), isAmrap: amrap, updatedAt: Date.now(), dirty: 1 };
+      const next: LSet = { ...s, weightKg, reps: amrap ? null : reps, note: cleanNote(note), isAmrap: amrap, rpe: cleanRpe(rpe), updatedAt: Date.now(), dirty: 1 };
       await db.sets.put(next);
       onChange();
       return next;

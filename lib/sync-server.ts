@@ -21,6 +21,7 @@ const id = (v: unknown, what: string) => (typeof v === "string" && ID.test(v) ? 
 const idOrNull = (v: unknown, what: string) => (v === null ? null : id(v, what));
 const textOrNull = (v: unknown, max: number, what: string) => (v === null ? null : typeof v === "string" && v.length <= max ? v : bad(`Invalid ${what}`));
 const int = (v: unknown, min: number, max: number, what: string) => (Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : bad(`Invalid ${what}`));
+const rpeOrNull = (v: unknown) => (v == null ? null : typeof v === "number" && v >= 1 && v <= 10 ? v : bad("Invalid RPE")); // purane clients field bhejte hi nahi, null jaisa treat karo
 
 function workoutRow(v: unknown): WorkoutRow {
   const r = obj(v, "workout");
@@ -42,7 +43,7 @@ function setRow(v: unknown): SetRow {
     setNo: int(r.setNo, 1, 1000, "set number"), weightKg: r.weightKg as number,
     reps: isAmrap ? (r.reps === null ? null : bad("AMRAP set has reps")) : int(r.reps, 1, 1000, "reps"),
     parentSetId: idOrNull(r.parentSetId, "parent set id"), supersetId: idOrNull(r.supersetId, "superset id"),
-    note: textOrNull(r.note, 500, "note"), isAmrap,
+    note: textOrNull(r.note, 500, "note"), isAmrap, rpe: rpeOrNull(r.rpe),
     updatedAt: int(r.updatedAt, 1, 1e15, "updatedAt"), deletedAt: r.deletedAt === null ? null : int(r.deletedAt, 1, 1e15, "deletedAt"),
   };
 }
@@ -98,7 +99,7 @@ export async function applySync(db: DB, raw: unknown): Promise<SyncResponse> {
           set: {
             exerciseId: sql`excluded.exercise_id`, setNo: sql`excluded.set_no`, weightKg: sql`excluded.weight_kg`, reps: sql`excluded.reps`,
             parentSetId: sql`excluded.parent_set_id`, supersetId: sql`excluded.superset_id`, note: sql`excluded.note`, isAmrap: sql`excluded.is_amrap`,
-            updatedAt: sql`excluded.updated_at`, deletedAt: sql`excluded.deleted_at`, rev: sql`excluded.rev`,
+            rpe: sql`excluded.rpe`, updatedAt: sql`excluded.updated_at`, deletedAt: sql`excluded.deleted_at`, rev: sql`excluded.rev`,
           },
           setWhere: sql`excluded.updated_at >= ${sets.updatedAt}`,
         }),
@@ -124,7 +125,7 @@ export async function applySync(db: DB, raw: unknown): Promise<SyncResponse> {
     workouts: page.flatMap((p) => (p.t === "w" ? [{ id: p.r.id, date: p.r.date, label: p.r.label, notes: p.r.notes, updatedAt: p.r.updatedAt, deletedAt: p.r.deletedAt }] : [])),
     sets: page.flatMap((p) =>
       p.t === "s"
-        ? [{ id: p.r.id, workoutId: p.r.workoutId, exerciseId: p.r.exerciseId, setNo: p.r.setNo, weightKg: p.r.weightKg, reps: p.r.reps, parentSetId: p.r.parentSetId, supersetId: p.r.supersetId, note: p.r.note, isAmrap: p.r.isAmrap, updatedAt: p.r.updatedAt, deletedAt: p.r.deletedAt }]
+        ? [{ id: p.r.id, workoutId: p.r.workoutId, exerciseId: p.r.exerciseId, setNo: p.r.setNo, weightKg: p.r.weightKg, reps: p.r.reps, parentSetId: p.r.parentSetId, supersetId: p.r.supersetId, note: p.r.note, isAmrap: p.r.isAmrap, rpe: p.r.rpe, updatedAt: p.r.updatedAt, deletedAt: p.r.deletedAt }]
         : [],
     ),
   };

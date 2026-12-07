@@ -150,21 +150,23 @@ export function WorkoutClient() {
               {g.sets.map((s) => (
                 <div key={s.id} className="flex items-start justify-between text-sm">
                   {/* Tap = edit (weight/reps/note), closed by default */}
-                  <details key={`${s.weightKg}-${s.reps}-${s.note}-${s.isAmrap}`} className="min-w-0 flex-1">
+                  <details key={`${s.weightKg}-${s.reps}-${s.note}-${s.isAmrap}-${s.rpe}`} className="min-w-0 flex-1">
                     <summary className="cursor-pointer list-none py-1">
                       <span className={s.parentSetId ? "pl-4 opacity-80" : ""}>
                         {s.parentSetId ? "↳ drop" : `#${s.setNo}`} · {s.weightKg} kg{s.reps !== null ? ` × ${s.reps}` : ""}
                         {s.isAmrap && <span className="ml-2 rounded bg-current/10 px-1.5 py-0.5 text-xs">AMRAP</span>}
+                        {s.rpe != null && <span className="ml-2 rounded bg-current/10 px-1.5 py-0.5 text-xs">RPE {s.rpe}</span>}
                         {partnerOf(s) && <span className="ml-2 rounded bg-current/10 px-1.5 py-0.5 text-xs capitalize">SS ⇄ {partnerOf(s)}</span>}
                         <span className="ml-2 text-xs opacity-30" aria-label="edit set">✎</span>
                       </span>
                       {s.note && <span className="block pl-4 text-xs italic opacity-60">&ldquo;{s.note}&rdquo;</span>}
                     </summary>
-                    <form action={(fd) => run(() => store.updateSet(s.id, num(fd, "weight"), repsOf(fd, "reps"), String(fd.get("note") ?? ""), fd.get("amrap") === "on"))}
+                    <form action={(fd) => run(() => store.updateSet(s.id, num(fd, "weight"), repsOf(fd, "reps"), String(fd.get("note") ?? ""), fd.get("amrap") === "on", fd.get("rpe") ? Number(fd.get("rpe")) : null))}
                       className="my-1 space-y-2 rounded-lg border border-current/15 p-3">
                       <input name="weight" type="number" inputMode="decimal" step="0.5" min="0" required defaultValue={s.weightKg} aria-label="Weight (kg)" className={input} />
                       <RepsInput repsName="reps" amrapName="amrap" defaultValue={s.reps ?? undefined} initialAmrap={s.isAmrap} />
                       <input name="note" maxLength={500} defaultValue={s.note ?? ""} placeholder="Note (optional)" aria-label="Set note" className={input} />
+                      <input name="rpe" type="number" inputMode="decimal" step="0.5" min="1" max="10" defaultValue={s.rpe ?? ""} placeholder="RPE (optional, default 10)" aria-label="RPE" className={input} />
                       <button className="w-full rounded-lg bg-foreground p-2 font-semibold text-background">Save</button>
                     </form>
                   </details>
