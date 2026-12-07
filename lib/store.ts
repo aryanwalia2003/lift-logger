@@ -52,6 +52,8 @@ export function makeStore(db: LiftDB, onChange: () => void = () => {}) {
   return {
     async createWorkout(label: Label, date = localDate()) {
       if (!LABEL_KEYS.includes(label)) throw new Error("Invalid label");
+      const existing = await db.workouts.where("date").equals(date).filter(alive).first();
+      if (existing) throw new Error("Already have a workout for this day");
       const w: LWorkout = { id: newId(), date, label, notes: null, updatedAt: Date.now(), deletedAt: null, dirty: 1 };
       await db.workouts.add(w);
       onChange();

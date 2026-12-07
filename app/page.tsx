@@ -5,13 +5,15 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { LABELS, LABEL_KEYS, type Label } from "@/lib/catalog";
 import { logout } from "@/lib/auth-actions";
 import { store } from "@/lib/client";
+import { localDate } from "@/lib/store";
 
 export default function Home() {
   const router = useRouter();
   const recent = useLiveQuery(() => store.recentWorkouts(), []) ?? [];
 
   async function start(label: Label) {
-    const w = await store.createWorkout(label);
+    const today = recent.find((w) => w.date === localDate()); // din mein ek hi workout
+    const w = today ?? (await store.createWorkout(label));
     router.push(`/workout?id=${w.id}`);
   }
 

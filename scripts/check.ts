@@ -44,7 +44,7 @@ async function legacyMigration() {
   await seed(db);
   await seed(db); // dobara — duplicate nahi hona chahiye
   const { EXERCISE_ROWS, PART_ROWS } = await import("@/lib/catalog");
-  assert.equal(EXERCISE_ROWS.length, 45);
+  assert.equal(EXERCISE_ROWS.length, 47);
   assert.deepEqual((await client.execute("select id, name from exercises order by id")).rows.map((r) => [Number(r.id), r.name]), EXERCISE_ROWS.map((e) => [e.id, e.name]));
   assert.deepEqual((await client.execute("select id, name, parent_id from body_parts order by id")).rows.map((r) => [Number(r.id), r.name, r.parent_id === null ? null : Number(r.parent_id)]), PART_ROWS.map((p) => [p.id, p.name, p.parentId]));
   const ex = (name: string) => EXERCISE_ROWS.find((e) => e.name === name)!.id;
@@ -122,6 +122,7 @@ async function legacyMigration() {
   const inc = ex("incline bench press"), lat = ex("side lateral raises"), push2 = ex("v-bar pushdowns"), squats = ex("squats");
   tick();
   const wk = await sa.createWorkout("CHEST_DAY", "2026-10-01");
+  await assert.rejects(sa.createWorkout("PUSH", "2026-10-01"), /workout for this day/); // ek din me ek hi workout
   await sa.addSet(wk.id, inc, 60, 8);
   await sa.addSet(wk.id, inc, 60, 6);
   await sa.addSet(wk.id, squats, 100, 5); // leg day label ke bina bhi chalega

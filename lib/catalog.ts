@@ -46,6 +46,8 @@ export const PART_COLOR: Record<string, string> = {
 // Naye exercises yahan append karo — ids shift na ho
 const EXTRA_EXERCISES: { name: string; part: string }[] = [
   { name: "lat pullover", part: "back" },
+  { name: "rope pushdowns", part: "tricep" },
+  { name: "single-arm lat pullover", part: "back" },
 ];
 
 // ---- Catalog rows: ids deterministic (client aur server dono same), DB ke autoincrement order jaisa ----
