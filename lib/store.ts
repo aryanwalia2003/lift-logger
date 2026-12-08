@@ -140,6 +140,21 @@ export function makeStore(db: LiftDB, onChange: () => void = () => {}) {
       return (await exerciseSets(workoutId, exerciseId)).sort(byId).at(-1);
     },
 
+    // Same label ke pichhle workouts ka "skeleton" — kaunse exercises, kis order mein (weight/reps nahi)
+    async previousByLabel(workoutId: string, limit = 2) {
+      const w = await db.workouts.get(workoutId);
+      if (!w || w.deletedAt) return [];
+      const prevWorkouts = (await db.workouts.filter((x) => alive(x) && x.label === w.label && x.id !== workoutId && x.date <= w.date).toArray())
+        .sort((a, b) => cmp(b.date, a.date) || cmp(b.id, a.id))
+        .slice(0, limit);
+      return Promise.all(prevWorkouts.map(async (pw) => {
+        const mains = (await db.sets.where("workoutId").equals(pw.id).filter((s) => alive(s) && !s.parentSetId).toArray()).sort(byId);
+        const seen = new Set<number>();
+        const exercises = mains.filter((s) => !seen.has(s.exerciseId) && seen.add(s.exerciseId)).map((s) => exerciseById(s.exerciseId)!);
+        return { id: pw.id, date: pw.date, exercises };
+      }));
+    },
+
     // Analytics ke liye flat rows (catalog code se, baaki local DB se)
     async loadRows(): Promise<Row[]> {
       const [ws, ss] = await Promise.all([db.workouts.filter(alive).toArray(), db.sets.filter(alive).toArray()]);

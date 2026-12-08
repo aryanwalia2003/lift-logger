@@ -37,6 +37,7 @@ export function WorkoutClient() {
   const id = useSearchParams().get("id") ?? "";
   const found = useLiveQuery(async () => ({ w: await store.getWorkout(id) }), [id]);
   const logged = useLiveQuery(() => store.workoutSets(id), [id]) ?? [];
+  const skeleton = useLiveQuery(() => store.previousByLabel(id), [id]) ?? [];
   const [sel, setSel] = useState<Sel>({});
   const [err, setErr] = useState("");
 
@@ -110,6 +111,25 @@ export function WorkoutClient() {
           <span className="capitalize">{exercise?.name}</span> — pick a superset partner
           <button type="button" onClick={() => setSel({ bp: sel.bp, ex: sel.ex })} className="ml-2 underline">cancel</button>
         </div>
+      )}
+
+      {skeleton.length > 0 && (
+        <details open className="mt-3 rounded-lg border border-current/20 p-3 text-sm">
+          <summary className="cursor-pointer list-none text-xs font-semibold uppercase opacity-60">Last {LABELS[w.label].name.toLowerCase()}s</summary>
+          <div className="mt-2 space-y-2">
+            {skeleton.map((pw) => (
+              <div key={pw.id}>
+                <div className="text-xs opacity-60">{pw.date}</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {pw.exercises.map((e) => (
+                    <button type="button" key={e.id} onClick={() => setSel({ bp: e.bodyPartId, ex: e.id })}
+                      className="rounded-full border border-current/30 px-3 py-1 text-xs capitalize">{e.name}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
       )}
 
       <h2 className="mb-2 mt-5 text-sm font-semibold uppercase opacity-60">Body part</h2>

@@ -175,6 +175,11 @@ async function legacyMigration() {
   assert.equal(A.eng.getStatus().error, "Offline"); // offline: queue me hi, data safe
   assert.ok((await A.eng.pending()) > 0);
 
+  // skeleton: same-label pichhle workouts, naye-se-purane, sirf PUSH wale (CHEST_DAY/LEG_DAY exclude)
+  const skel = await sa.previousByLabel(today.id);
+  assert.deepEqual(skel.map((s) => s.id), [wk2.id, dropW.id]);
+  assert.deepEqual(skel[1].exercises.map((e) => e.name), ["incline bench press", "side lateral raises", "v-bar pushdowns", "machine press"]);
+
   // analytics local rows se
   const rows = await sa.loadRows();
   // position: wk mein inc pehle (1) logged hua, squats baad me (2)
