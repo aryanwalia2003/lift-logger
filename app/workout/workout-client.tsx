@@ -69,9 +69,9 @@ export function WorkoutClient() {
   const doneCount = (eid: number) => logged.filter((s) => s.exerciseId === eid && !s.parentSetId).length;
   const hasSets = !!exercise && doneCount(exercise.id) > 0;
   const dropMode = sel.mode === "drop" && hasSets && !partner;
-  // Prefill: normal → last main set; drop → is workout ka latest set ka ~80%
+  // Prefill: normal → overload nudge (last ka +1 rep, same weight); drop → is workout ka latest set ka ~80%
   const fillW = dropMode && dropFrom ? Math.round(dropFrom.weightKg * 0.8 * 2) / 2 : prev?.weightKg;
-  const fillR = dropMode && dropFrom ? dropFrom.reps : prev?.reps;
+  const fillR = dropMode && dropFrom ? dropFrom.reps : prev?.reps != null ? prev.reps + 1 : prev?.reps;
 
   // Chronological blocks: lagatar same exercise (ya same superset pair) = 1 block; wapas aane pe naya block + naya number
   const blocks: { key: string; groups: { name: string; sets: typeof logged }[] }[] = [];
@@ -238,7 +238,14 @@ export function WorkoutClient() {
             ) : (
               <form key={`${dropMode ? "d" : "n"}${exercise.id}-${lastKey}`}
                 action={(fd) => run(() => store.addSet(w.id, exercise.id, num(fd, "weight"), repsOf(fd, "reps"), { drop: dropMode, isAmrap: fd.get("amrap") === "on" }))}>
-                <div className="mb-2 text-sm capitalize">{exercise.name} {dropMode ? <span className="opacity-60">· drop (≈80% of last)</span> : prev && <span className="opacity-60">· last: {prev.weightKg} × {prev.reps ?? "AMRAP"}</span>}</div>
+                <div className="mb-2 text-sm capitalize">
+                  {exercise.name} {dropMode ? <span className="opacity-60">· drop (≈80% of last)</span> : prev && (
+                    <span className="opacity-60">
+                      · last: {prev.weightKg} × {prev.reps ?? "AMRAP"}
+                      {prev.reps != null && <> → try {prev.weightKg} × {prev.reps + 1}</>}
+                    </span>
+                  )}
+                </div>
                 {pr && <div className="-mt-1 mb-2 text-xs opacity-60">PR: {pr.weight} × {pr.reps ?? "AMRAP"} · {pr.date} · #{pr.position} exercise that day</div>}
                 <div className="flex gap-2">
                   <input name="weight" type="number" inputMode="decimal" step="0.5" min="0" required defaultValue={fillW} placeholder="kg" className={input} />
